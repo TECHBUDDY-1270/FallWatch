@@ -227,3 +227,14 @@ To tune it with real movements:
 * It is not a medical device.
 * The alarm only alerts people nearby. Sending an SMS or phone notification needs Wi-Fi or BLE; the place to add it is marked `TODO` in `updateAlert()`.
 * There is no free pin for a battery-voltage divider.
+
+---
+
+## License
+
+Copyright (C) 2026 TECHBUDDY-1270
+
+FallWatch is free software, licensed under the **GNU General Public License, version 2 or (at your option) any later version** (GPL-2.0-or-later). See [LICENSE](LICENSE).
+
+* Third-party Arduino libraries it uses (Adafruit SSD1306 / GFX, TinyGPSPlus) keep their own licenses.
+* Map data made with `make_map.py` comes from OpenStreetMap and is © OpenStreetMap contributors, available under the [ODbL](https://opendatacommons.org/licenses/odbl/). It is not covered by the GPL.
