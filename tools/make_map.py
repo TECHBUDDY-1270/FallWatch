@@ -32,11 +32,20 @@ import heapq
 import math
 import struct
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# Public Overpass servers are often busy (HTTP 429/502/503/504), so several
+# mirrors are tried in turn, with a pause between rounds.
+OVERPASS_URLS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+]
+RETRY_CODES = {429, 500, 502, 503, 504}
 R_EARTH = 6371000.0
 
 ROAD_MAJOR, ROAD_MINOR, ROAD_PATH = 0, 1, 2
@@ -48,7 +57,7 @@ SKIP = {"construction", "proposed", "abandoned", "platform", "raceway", "bus_sto
 NO_WALK = {"motorway", "motorway_link", "trunk", "trunk_link"}   # drawn, but never routed on
 
 
-def fetch_overpass(lat, lon, radius):
+def fetch_overpass(lat, lon, radius, urls=None, rounds=3, sleep=time.sleep):
     query = f"""
 [out:xml][timeout:180];
 way["highway"](around:{radius},{lat},{lon});
@@ -56,11 +65,37 @@ way["highway"](around:{radius},{lat},{lon});
 out body;
 """
     data = urllib.parse.urlencode({"data": query}).encode()
-    req = urllib.request.Request(OVERPASS_URL, data=data,
-                                 headers={"User-Agent": "FallWatch-make_map/1.0"})
-    print(f"Downloading roads within {radius} m from Overpass API ...")
-    with urllib.request.urlopen(req, timeout=240) as r:
-        return r.read()
+    urls = urls or OVERPASS_URLS
+    print(f"Downloading roads within {radius} m from the Overpass API ...")
+    last = None
+    for rnd in range(rounds):
+        for url in urls:
+            host = urllib.parse.urlparse(url).netloc
+            req = urllib.request.Request(url, data=data,
+                                         headers={"User-Agent": "FallWatch-make_map/1.0"})
+            try:
+                with urllib.request.urlopen(req, timeout=240) as r:
+                    body = r.read()
+                if b"<osm" not in body[:2000]:
+                    raise ValueError("reply is not OSM data (server overloaded?)")
+                return body
+            except urllib.error.HTTPError as e:
+                last = f"HTTP {e.code}"
+                retry = e.code in RETRY_CODES
+            except (urllib.error.URLError, TimeoutError, ValueError, OSError) as e:
+                last = str(getattr(e, "reason", e))
+                retry = True
+            print(f"  {host}: {last}" + ("  - trying the next server" if retry else ""))
+            if not retry:
+                break
+        if rnd < rounds - 1:
+            wait = 10 * (rnd + 1)
+            print(f"All servers busy, waiting {wait} s and retrying ({rnd + 2}/{rounds}) ...")
+            sleep(wait)
+    sys.exit(f"Could not download map data (last error: {last}).\n"
+             "Try again in a few minutes, use a smaller --radius (e.g. 2000), or download\n"
+             "the roads yourself on https://overpass-turbo.eu (Export > raw OSM data)\n"
+             "and run this script with --osm yourfile.osm")
 
 
 def parse_osm(source):

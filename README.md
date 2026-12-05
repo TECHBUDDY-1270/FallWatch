@@ -181,7 +181,8 @@ python tools/make_map.py --home 12.971599 77.594566 --radius 3000
 
 The script downloads the roads and footpaths within the radius from the Overpass API, converts them to the watch's format, and works out the shortest walking route home from every road point. Copy **map.bin** to the root of the SD card.
 
-* No internet on that PC? On openstreetmap.org use **Export > Manually select an area** to download an `.osm` file, then run `--osm export.osm`.
+* **"HTTP 502 / 503 / 504" errors** mean the free Overpass server is busy. The script retries other servers on its own; if all fail, wait a few minutes or try `--radius 2000`.
+* No internet on that PC, or Overpass keeps failing? Run the query on https://overpass-turbo.eu (Export > raw OSM data) or use openstreetmap.org **Export** for a small area, then run `--osm yourfile.osm`.
 * A 3 km radius in a city is typically 1–3 MB. If the watch shows "out of memory", lower `--radius` or check that PSRAM is enabled.
 * Map data © OpenStreetMap contributors (ODbL).
 
