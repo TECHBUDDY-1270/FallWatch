@@ -117,7 +117,7 @@ void setup() {
     Serial.printf("SD: OK, %lu MB, write %s, map.bin %s\n", cardMB, writeOk ? "ok" : "FAILED",
                   mapOk ? "found" : "missing");
   } else {
-    Serial.println("SD: FAILED - card inserted? FAT32? native 3.3V SD breakout powered correctly?");
+    Serial.println("SD: FAILED - card inserted? FAT32? SD VCC on 5V (USB) or AMS1117 bypassed (battery)?");
   }
 
   // ---- Motor

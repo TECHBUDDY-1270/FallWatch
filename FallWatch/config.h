@@ -18,7 +18,7 @@
 //  Pin map (see README.md and docs/schematic.svg)
 // ---------------------------------------------------------------------------
 #define PIN_SD_CS      D0    // GPIO1  -> SD module CS
-#define PIN_MOTOR      D1    // GPIO2  -> 100 ohm resistor -> MOSFET gate
+#define PIN_MOTOR      D1    // GPIO2  -> 330 ohm resistor -> TIP41C base (or MOSFET gate)
 #define PIN_BUTTON     D3    // GPIO4  -> push button -> GND (internal pull-up)
 // D2/GPIO3 is a strapping pin; leave it and MPU INT disconnected.
 #define PIN_I2C_SDA    D4    // GPIO5  <-> OLED SDA + MPU-6050 SDA
@@ -69,9 +69,9 @@
 #define STILL_ACC_DEV_G        0.20f   // | |a| - 1g | below this = still
 #define STILL_GYRO_DPS         35.0f   // rotation below this = still
 #define STILL_FRACTION         0.70f   // share of still samples needed
-#define REQUIRE_ORIENT_CHANGE  false   // orientation is optional supporting evidence
+#define REQUIRE_ORIENT_CHANGE  true    // wrist must end at a new angle (rejects desk slaps)
 #define ORIENT_MIN_DEG         35.0f
-#define STILL_WITH_TURN        0.55f   // exploratory threshold; validate with recorded data
+#define STILL_WITH_TURN        0.55f   // used only when REQUIRE_ORIENT_CHANGE is false
 #define IMU_STALE_MS           250
 #define IMU_RETRY_MS           1000
 

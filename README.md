@@ -24,13 +24,12 @@ FallWatch/
 | GY-NEO6MV2 GPS (u-blox NEO-6M) | 1 | with the ceramic patch antenna plugged into the U.FL connector |
 | GY-521 MPU-6050 | 1 | |
 | 0.96" SSD1306 OLED, I2C, 4-pin | 1 | |
-| Native 3.3 V microSD SPI breakout (no 5 V regulator) | 1 | plus a micro SD card of 32 GB or less, formatted FAT32 |
+| Micro SD SPI module (AMS1117 + level shifter) | 1 | plus a micro SD card of 32 GB or less, formatted FAT32. A native 3.3 V breakout also works (VCC to 3V3). |
 | 10 mm coin vibration motor | 1 | the second one is a spare |
 | 3.7 V 400 mAh LiPo | 1 | |
-| AO3400A logic-level N-channel MOSFET | 1 | drives the motor |
-| 100 Ω resistor | 1 | series gate resistor |
-| 10 kΩ resistor | 1 | gate-to-GND pull-down |
-| SS14 Schottky diode | 1 | flyback protection for the motor |
+| TIP41C NPN transistor | 1 | drives the motor (2N2222, BC547 or S8050 also work) |
+| 330 Ω resistor | 1 | transistor base (560 Ω also works) |
+| 1N4148, 1N4007 or SS14 diode | 1 | flyback protection for the motor |
 | Tactile push button | 1 | |
 | 100 µF electrolytic capacitor | 1 | supply buffer (the GPS and motor draw current in bursts) |
 | 0.1 µF ceramic capacitor | 1 | across the motor (optional) |
@@ -48,7 +47,7 @@ The revised circuit diagram is in [docs/schematic.svg](docs/schematic.svg). It i
 | XIAO pin | GPIO | Goes to | Function |
 |---|---|---|---|
 | D0 | 1 | SD **CS** | SPI chip select |
-| D1 | 2 | 100 Ω, then MOSFET **gate** | vibration motor |
+| D1 | 2 | 330 Ω, then transistor **base** | vibration motor |
 | D2 | 3 | not connected | strapping pin |
 | D3 | 4 | push button (other leg to GND) | input with internal pull-up |
 | D4 | 5 | OLED **SDA** and MPU-6050 **SDA** | I2C data |
@@ -60,7 +59,7 @@ The revised circuit diagram is in [docs/schematic.svg](docs/schematic.svg). It i
 | D10 | 9 | SD **MOSI** | SPI data out |
 | 3V3 | – | **+ rail** of the breadboard | powers every module |
 | GND | – | **– rail** of the breadboard | common ground |
-| 5V | – | not connected to SD | USB VBUS only |
+| 5V | – | SD **VCC** (USB prototype only, see the SD note) | USB VBUS |
 | BAT+ / BAT− pads (underside) | – | LiPo red / black | battery and charging |
 
 Ten digital pins are in use; D2 is intentionally left disconnected.
@@ -104,23 +103,36 @@ TX and RX cross over: the GPS TX goes to the XIAO RX (D7).
 | SCK | D8 |
 | MOSI | D10 |
 | MISO | D9 |
-| VCC | 3V3 rail (native 3.3 V breakout only) |
+| VCC | see the note below |
 | GND | GND rail |
 
-> **SD power:** Use a native 3.3 V SPI breakout, not a 5 V AMS1117 module. A 5 V module fed at its regulator input with 3.3 V may brown out. Do not bypass an unidentified regulator or level shifter. Keep SPI leads short and add 100 nF plus 10–47 µF near the breakout. Use a verified 3.3 V-compatible GPS breakout; some GPS boards require a higher VCC because of onboard regulators. Never drive an ESP32 input above 3.3 V.
+> **SD power note.** The module's AMS1117 regulator needs 4.5–5.5 V at VCC; at 3.3 V it only gives about 2.2 V and the card fails.
+> * **On the breadboard over USB:** connect VCC to the XIAO's **5V** pin. This is the simplest option.
+> * **On battery:** the 5V pin has no 5 V when running from the battery. Leave VCC unconnected and solder a wire from the 3V3 rail to the AMS1117's **output**, the large metal tab (same net as its middle pin). This bypasses the regulator; the level shifter then runs from 3.3 V.
+> * A native 3.3 V breakout (no regulator) can go straight to 3V3.
+>
+> Keep SPI leads short. The GY-NEO6MV2 has its own regulator and runs from 3V3; never drive an ESP32 input above 3.3 V.
 
-**Vibration motor driver (AO3400A N-MOSFET)**
+**Vibration motor driver (TIP41C NPN transistor)**
 ```
-3V3 ---- motor + ---- motor - ---- D (MOSFET)
-  |                        |
-  +--- cathode SS14 anode --+
-D1 ---- 100 ohm ---- G
-                      |
-                    10k ohm
-                      |
-GND ------------------+----------- S (MOSFET)
+ 3V3 rail ──────────┬───────────────┐
+                    │               │
+              motor (+) red     diode cathode (stripe)
+                    │               │
+              motor (−) blue    diode anode
+                    │               │
+                    └──────┬────────┘
+                           │
+                       Collector (middle pin, also the metal tab)
+ D1 ──[ 330 Ω ]─────── Base      (left pin)
+                       Emitter   (right pin)
+                           │
+ GND rail ─────────────────┘
 ```
-Use a motor rated for 3.3 V. The diode stripe (cathode) goes to 3V3, anode to the drain. Verify MOSFET package pinout; a bare AO3400A needs an SOT-23 adapter for breadboard use. Optional 100 nF across the motor reduces noise.
+* TIP41C pin order, printed side facing you, leads down: **B – C – E**. The tab is the collector, so keep it clear of other wires.
+* Put the diode **across the motor**, stripe to 3V3. It absorbs the spike when the motor switches off. An optional 0.1 µF capacitor across the motor reduces noise.
+* With a small transistor instead (2N2222, BC547, S8050), keep the 330 Ω resistor but check its pin order in the datasheet; they differ.
+* A logic-level N-MOSFET (e.g. AO3400A with 100 Ω gate resistor and 10 kΩ gate-to-GND) also works with the same firmware.
 
 **Push button:** connect D3 to GND through the button (internal pull-up). Leave D2 and the MPU INT pin disconnected.
 
@@ -211,7 +223,7 @@ The MPU generates 100 Hz samples into its 1024-byte FIFO. A dedicated FreeRTOS t
 2. **Impact:** within 1 s, |a| spikes above 2.5 g. A spike above 3.5 g counts even without the free-fall.
 3. **Settle:** the next 1 s is ignored.
 4. **Lying still:** observe motion for 2.5 s; normally at least 70% of samples must meet the stillness criteria.
-5. **Orientation change:** optional supporting evidence. By default, a free-fall followed by impact and at least 35° orientation change can use the exploratory 55% stillness threshold; otherwise the 70% threshold applies. Require at least 80% of expected samples. This trades sensitivity against false alarms and needs validation.
+5. **Orientation change:** the wrist must end up at least 35° from its angle before the fall, and at least 80% of the expected samples must arrive. This rejects hard hand impacts such as slapping a desk. Setting `REQUIRE_ORIENT_CHANGE false` makes orientation optional (more sensitive, more false alarms).
 
 To tune it with real movements:
 1. Set `DEBUG_IMU true` in `config.h` and open **Tools > Serial Plotter**.
@@ -223,7 +235,7 @@ To tune it with real movements:
 * The alarm only alerts people nearby. Sending an SMS or phone notification needs Wi-Fi or BLE; the place to add it is marked `TODO` in `updateAlert()`.
 * Battery state-of-charge is not measured. D2 is a strapping pin, not a recommended default ADC input for a permanent divider. Use a verified external fuel gauge or suitable board-specific design.
 * Navigation still snaps to road nodes; road-segment map matching is future work.
-* This revision has not been compiled, flashed, or validated on hardware. Thresholds and power estimates are provisional.
+* GitHub Actions compiles every push, but this revision has not been flashed or validated on hardware. Thresholds and power estimates are provisional.
 
 ---
 

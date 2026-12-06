@@ -471,15 +471,19 @@ void drawScreen(uint32_t now) {
   display.setTextSize(1);
 
   if (alertState != AL_NONE)      drawAlert(now);
-  else if (!imuOk) {
-    display.setCursor(0, 4); display.println("IMU FAULT");
-    display.println("Fall detection off");
-    display.printf("Errors: %lu", (unsigned long)imuErrors);
-    display.setCursor(0, 45); display.println("Check sensor/wiring");
-  }
   else if (screen == SCR_MAP)     drawMap();
   else if (screen == SCR_NAV)     drawNav();
   else                            drawStatus(now);
+
+  // IMU fault banner: navigation stays usable, but the user must know
+  // fall detection is off.
+  if (alertState == AL_NONE && !imuOk) {
+    display.fillRect(0, 0, 128, 9, SSD1306_WHITE);
+    display.setTextColor(SSD1306_BLACK);
+    display.setCursor(2, 1);
+    display.print((now / 1000) % 2 ? "IMU FAULT: no falls" : "Check MPU-6050 wire");
+    display.setTextColor(SSD1306_WHITE);
+  }
 
   // progress bar while holding the button (useful for "hold 3 s")
   uint32_t held = button.heldMs(now);
