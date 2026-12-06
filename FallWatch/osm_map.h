@@ -102,7 +102,8 @@ class OsmMap {
         + uint64_t(hdr.wayCount) * 4 + uint64_t(hdr.refCount) * 4;
     if (!hdr.nodeCount || !hdr.wayCount || !hdr.refCount || expected != f.size() ||
         hdr.nodeCount > INT32_MAX || hdr.homeNode < 0 || uint32_t(hdr.homeNode) >= hdr.nodeCount ||
-        abs(int64_t(hdr.originLatE7)) > 900000000LL || abs(int64_t(hdr.originLonE7)) > 1800000000LL ||
+        hdr.originLatE7 < -900000000 || hdr.originLatE7 > 900000000 ||
+        hdr.originLonE7 < -1800000000 || hdr.originLonE7 > 1800000000 ||
         uint64_t(hdr.wayCount) * sizeof(MapWay) > SIZE_MAX) {
       error = "invalid map dimensions"; f.close(); return false;
     }

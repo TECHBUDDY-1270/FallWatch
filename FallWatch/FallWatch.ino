@@ -287,7 +287,7 @@ void onGpsUpdate() {
   if (!proj.valid) proj.set(curLat, curLon);      // no map and no home yet
   proj.toXY(curLat, curLon, posX, posY);
 
-  speedKmph = gps.speed.isValid() ? gps.speed.kmph() : 0;
+  speedKmph = gps.speed.isValid() && gps.speed.age() <= 5000 ? gps.speed.kmph() : 0;
   if (gps.course.isValid() && gps.course.age() <= 5000 && speedKmph >= HEADING_MIN_KMPH) {
     headingDeg = gps.course.deg();
     headingValid = true;
