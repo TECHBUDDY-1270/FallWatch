@@ -78,8 +78,10 @@ bool mpuBegin() {
   uint8_t who = 0;
   if (!mpuRead(0x75, &who, 1) || who == 0x00 || who == 0xFF) return false;
   Serial.printf("MPU-6050 WHO_AM_I = 0x%02X (0x68 genuine; 0x70/0x72/0x98 clones are fine)\n", who);
-  if (!mpuWrite(0x6B, 0x80)) return false; delay(100);   // reset
-  if (!mpuWrite(0x6B, 0x01)) return false; delay(10);    // wake, gyro clock
+  if (!mpuWrite(0x6B, 0x80)) return false;   // reset
+  delay(100);
+  if (!mpuWrite(0x6B, 0x01)) return false;   // wake, gyro clock
+  delay(10);
   return mpuWrite(0x1A, 0x03) &&    // low-pass filter 44 Hz
          mpuWrite(0x19, 9) &&       // 100 Hz
          mpuWrite(0x1B, 0x08) &&    // gyro +-500 dps
