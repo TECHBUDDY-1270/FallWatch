@@ -5,7 +5,7 @@ FallWatch is a wrist-watch prototype that detects falls and shows you the way ho
 ```
 FallWatch/
 ├── HardwareTest/HardwareTest.ino   flash this first: checks every module
-├── FallTest/FallTest.ino           fall detection alone (MPU-6050 only, no libraries)
+├── FallTest/FallTest.ino           fall detection alone, live angles/g/jerk on the OLED
 ├── FallWatch/                      the watch firmware (open FallWatch.ino)
 │   ├── FallWatch.ino   main loop, screens, alarm, logging
 │   ├── config.h        pins and every tunable number
