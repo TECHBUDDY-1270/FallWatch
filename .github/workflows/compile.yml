@@ -15,4 +15,5 @@ jobs:
       - run: arduino-cli lib install "Adafruit SSD1306" "Adafruit GFX Library" "TinyGPSPlus"
       - run: arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 FallWatch
       - run: arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 HardwareTest
+      - run: arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 FallTest
       - run: python tools/draw_schematic.py && git diff --exit-code -- docs/schematic.svg
